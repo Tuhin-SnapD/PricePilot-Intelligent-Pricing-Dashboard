@@ -19,10 +19,14 @@ class ProductSerializer(serializers.ModelSerializer):
         return 0
     
     def get_revenue(self, obj):
-        """Calculate total revenue"""
+        """Calculate total revenue as a fixed-precision decimal string.
+
+        Money leaves the API as strings, matching cost_price and selling_price,
+        so revenue is not silently coerced to a float by the JSON encoder.
+        """
         if obj.selling_price and obj.units_sold:
-            return obj.selling_price * obj.units_sold
-        return Decimal('0.00')
+            return format(obj.selling_price * obj.units_sold, '.2f')
+        return '0.00'
     
     def validate(self, data):
         """Validate product data"""
@@ -74,10 +78,14 @@ class ProductListSerializer(serializers.ModelSerializer):
         return 0
     
     def get_revenue(self, obj):
-        """Calculate total revenue"""
+        """Calculate total revenue as a fixed-precision decimal string.
+
+        Money leaves the API as strings, matching cost_price and selling_price,
+        so revenue is not silently coerced to a float by the JSON encoder.
+        """
         if obj.selling_price and obj.units_sold:
-            return obj.selling_price * obj.units_sold
-        return Decimal('0.00')
+            return format(obj.selling_price * obj.units_sold, '.2f')
+        return '0.00'
     
     def get_demand_forecast_value(self, obj):
         """Get the latest demand forecast value"""
