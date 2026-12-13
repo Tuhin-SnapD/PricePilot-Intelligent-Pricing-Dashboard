@@ -1,0 +1,39 @@
+# Managed by Tuhin-SnapD/github-maintenance (minimal caller entry point)
+name: Central CI
+'on':
+  push:
+    branches:
+    - main
+  pull_request:
+    branches:
+    - main
+  schedule:
+  - cron: 15 3 * * 3
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: central-ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  django_price_optimiser_backend:
+    name: Django CI (price-optimiser-backend)
+    uses: Tuhin-SnapD/github-maintenance/.github/workflows/reusable-django-ci.yml@main
+    with:
+      working-directory: price-optimiser-backend
+  react_price_optimiser_frontend:
+    name: React CI (price-optimiser-frontend)
+    uses: Tuhin-SnapD/github-maintenance/.github/workflows/reusable-react-ci.yml@main
+    with:
+      working-directory: price-optimiser-frontend
+      package-manager: npm
+  security_scan:
+    name: Security Scan
+    uses: Tuhin-SnapD/github-maintenance/.github/workflows/reusable-security-scan.yml@main
+    permissions:
+      contents: read
+      security-events: write
+    with:
+      codeql-language: ''
+      trivy-fs-scan: true
+      fail-on-critical: false
