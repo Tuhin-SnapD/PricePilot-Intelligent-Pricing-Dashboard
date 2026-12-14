@@ -195,7 +195,7 @@ class SerializerTest(TestCase):
         
         self.assertEqual(data['name'], 'Test Product')
         self.assertEqual(data['profit_margin'], 50.0)
-        self.assertEqual(data['revenue'], '5000.00')
+        self.assertEqual(Decimal(data['revenue']), Decimal('5000.00'))
 
     def test_product_list_serializer(self):
         """Test the product list serializer"""
