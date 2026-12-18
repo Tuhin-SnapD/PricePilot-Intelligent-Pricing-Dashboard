@@ -7,9 +7,11 @@
 ![React](https://img.shields.io/badge/React-18.0+-blue?style=for-the-badge&logo=react)
 ![Django](https://img.shields.io/badge/Django-4.0+-green?style=for-the-badge&logo=django)
 
-**Revolutionary AI-powered pricing optimization platform that combines advanced machine learning algorithms with intuitive user experience to maximize profitability and market competitiveness.**
+**A pricing optimization demo: demand and price-elasticity models implemented in-repo, served by a Django REST API, with a React dashboard for scenario analysis.**
 
-[🚀 Quick Start](#quick-start) • [📊 Features](#features) • [💼 Business Logic](#business-logic) • [🧠 ML Models](#machine-learning-models) • [🔧 Installation](#installation) • [📚 Documentation](#documentation)
+> **Status:** working demo. The optimizer runs in-repo (linear and forest-style regressors implemented in `products/advanced_optimization.py`, with scikit-learn imports left commented as an optional path), the Django API and React dashboard run locally, and `comprehensive_test_suite.py` exercises the backend. It is a demonstration of the modeling approach, not a production pricing system.
+
+[🚀 Quick Start](#quick-start) • [📊 Features](#features) • [💼 Business Logic](#business-logic) • [🧠 ML Models](#machine-learning-models) • [🔧 Installation](#installation) • [🤝 Contributing](CONTRIBUTING.md)
 
 </div>
 
