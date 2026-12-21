@@ -4,7 +4,7 @@ from rest_framework.test import APITestCase
 from rest_framework import status
 from decimal import Decimal
 from .models import Product
-from .forecasts import simple_linear_forecast
+from .forecasts import AdvancedDemandForecaster, simple_linear_forecast
 from .optimization import optimize_price
 
 User = get_user_model()
@@ -48,6 +48,24 @@ class ProductModelTest(TestCase):
         self.assertEqual(profit, Decimal('50.00'))
 
 class ForecastTest(TestCase):
+    def test_confidence_uses_all_component_forecasts(self):
+        forecaster = AdvancedDemandForecaster()
+        forecasts = {
+            'linear': 100, 'exponential': 100, 'moving_average': 100,
+            'seasonal': 100, 'ensemble': 100,
+        }
+        self.assertEqual(forecaster._calculate_confidence(forecasts), 0.95)
+
+        forecasts['seasonal'] = 100000
+        self.assertEqual(forecaster._calculate_confidence(forecasts), 0.1)
+
+    def test_confidence_ignores_summary_fields_regardless_of_order(self):
+        forecasts = {
+            'confidence': 0.1, 'linear': 100, 'ensemble': 2000,
+            'exponential': 100, 'moving_average': 100, 'seasonal': 100,
+        }
+        self.assertEqual(AdvancedDemandForecaster()._calculate_confidence(forecasts), 0.95)
+
     def test_simple_linear_forecast(self):
         """Test the simple linear forecast function"""
         historical_data = {'2020': 100, '2021': 120, '2022': 140}
@@ -158,9 +176,11 @@ class ProductAPITest(APITestCase):
     def test_demand_forecast(self):
         """Test demand forecast endpoint"""
         self.client.force_authenticate(user=self.user)
+        self.product.demand_forecast = {'2020': 100, '2021': 150, '2022': 100}
+        self.product.save(update_fields=['demand_forecast'])
         response = self.client.get('/api/products/forecast/')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertIn('data', response.data)
+        self.assertEqual(response.data['data'][0]['forecast_breakdown']['confidence'], 0.67)
 
     def test_pricing_optimization(self):
         """Test pricing optimization endpoint"""
