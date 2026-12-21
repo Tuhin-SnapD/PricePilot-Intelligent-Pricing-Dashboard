@@ -149,7 +149,10 @@ class AdvancedDemandForecaster:
     
     def _calculate_confidence(self, forecasts: Dict[str, int]) -> float:
         """Calculate confidence based on forecast agreement"""
-        values = list(forecasts.values())[:-2]  # Exclude ensemble and confidence
+        values = [
+            value for name, value in forecasts.items()
+            if name not in {'ensemble', 'confidence'}
+        ]
         if not values:
             return 0.5
         
