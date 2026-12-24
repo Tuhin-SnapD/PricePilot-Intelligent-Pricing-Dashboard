@@ -11,7 +11,7 @@ gunicorn==23.0.0
 joblib==1.6.0
 kiwisolver==1.4.8
 matplotlib==3.9.4
-numpy==2.2.6
+numpy==2.5.5
 packaging==25.0
 pandas==2.2.3
 pillow==11.3.0
