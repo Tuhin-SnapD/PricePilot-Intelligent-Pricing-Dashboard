@@ -7,13 +7,15 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ('id', 'username', 'email', 'password', 'role')
+        fields = ('id', 'username', 'email', 'password')
 
     def create(self, validated_data):
         user = User(
             username=validated_data['username'],
             email=validated_data['email'],
-            role=validated_data.get('role', 'buyer')
+            # Role is never taken from the request: this endpoint is public, and
+            # accepting it let anyone register an admin account.
+            role='buyer'
         )
         user.set_password(validated_data['password'])
         user.save()
