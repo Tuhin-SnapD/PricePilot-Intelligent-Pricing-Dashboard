@@ -55,9 +55,9 @@ class CustomLoginView(generics.GenericAPIView):
                 access_token = str(refresh.access_token)
                 refresh_token = str(refresh)
                 
+                # Log that tokens were issued, never any part of them: a JWT is
+                # signed, not encrypted, and its prefix is reusable material.
                 logger.info(f"User logged in successfully: {username}")
-                logger.info(f"Access token generated: {access_token[:20]}...")
-                logger.info(f"Refresh token generated: {refresh_token[:20]}...")
                 
                 return Response({
                     'success': True,
