@@ -1,4 +1,5 @@
-asgiref==3.14.0
+asgiref==3.14.0; python_version >= "3.11"
+asgiref==3.12.1; python_version < "3.11"
 contourpy==1.4.0
 cycler==0.12.1
 dj-database-url==3.2.0
