@@ -7,7 +7,7 @@ asgiref==3.12.1; python_version < "3.11"
 contourpy==1.4.0
 cycler==0.12.1
 dj-database-url==3.2.0
-Django==5.2.2
+Django==6.1.4
 django-cors-headers==4.9.0
 djangorestframework==3.18.3
 djangorestframework_simplejwt==5.5.1
