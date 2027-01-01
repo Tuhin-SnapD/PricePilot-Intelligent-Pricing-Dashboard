@@ -397,3 +397,13 @@ This project is licensed under the MIT License - see the [LICENSE](../LICENSE) f
 **Made with ❤️ by the PricePilot Team**
 
 </div>
+
+## Dependency bumps
+
+`package.json` here is hand-maintained, so a major bump needs its neighbours moved in
+the same PR. react, react-dom, @types/react and @types/react-dom go together. tailwindcss
+must stay on 3.x while this app is built by react-scripts 5: react-scripts injects
+`tailwindcss` as its own PostCSS plugin and Tailwind 4 refuses to run that way, so the
+build fails with "the PostCSS plugin has moved to a separate package". Moving to
+Tailwind 4 means moving the app off react-scripts first. Check dependabot majors here
+by hand before merging.

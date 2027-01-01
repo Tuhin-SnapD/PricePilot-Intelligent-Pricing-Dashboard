@@ -1,3 +1,7 @@
+# Hand-maintained freeze. A major bump needs the pins it is coupled to moved in the
+# same PR, or main stops installing: Django moves djangorestframework,
+# djangorestframework_simplejwt, django-cors-headers and asgiref; pandas moves numpy.
+# Dependabot majors here need a human check against those neighbours before merging.
 asgiref==3.14.0; python_version >= "3.11"
 asgiref==3.12.1; python_version < "3.11"
 contourpy==1.4.0
