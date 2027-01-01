@@ -1,6 +1,8 @@
 import numpy as np
 # import pandas as pd  # Commented out to avoid dependency issues
 from decimal import Decimal
+
+import plimsoll
 # from sklearn.linear_model import LinearRegression
 # from sklearn.preprocessing import StandardScaler
 # from sklearn.ensemble import RandomForestRegressor
@@ -27,20 +29,26 @@ class LinearRegression:
         return self
 
 class StandardScaler:
+    """Column-wise standardisation.
+
+    The previous version averaged every column into one mean, so a seven-feature
+    row was shifted by a single number and the model saw noise.
+    """
+
     def __init__(self):
-        self.mean_ = 0
-        self.scale_ = 1
-    
+        self.mean_ = 0.0
+        self.scale_ = 1.0
+
     def fit(self, X):
-        if len(X) > 0:
-            self.mean_ = np.mean(X)
-            self.scale_ = np.std(X)
-            if self.scale_ == 0:
-                self.scale_ = 1
+        values = np.asarray(X, dtype=float)
+        if values.size:
+            self.mean_ = np.mean(values, axis=0)
+            scale = np.std(values, axis=0)
+            self.scale_ = np.where(scale == 0, 1.0, scale)
         return self
     
     def transform(self, X):
-        return (X - self.mean_) / self.scale_
+        return (np.asarray(X, dtype=float) - self.mean_) / self.scale_
     
     def fit_transform(self, X):
         self.fit(X)
@@ -61,6 +69,68 @@ class RandomForestRegressor:
             # Simple fallback prediction
             return np.mean(X, axis=1) if X.ndim > 1 else np.mean(X)
         return np.array([0])
+
+class GradientLinearRegression:
+    """Least squares fitted by gradient descent, instrumented with plimsoll.
+
+    Fits a price ratio from the seven features ``MLPriceOptimizer`` extracts. The
+    closed-form fallback that used to sit here collapsed a whole row into one
+    number, so it could not fit more than one feature; this one fits all of them
+    and keeps the training run (loss curve, per-feature gradient norms, zero
+    gradient share) so ``plimsoll.diagnose`` can say whether the fit was healthy.
+    """
+
+    def __init__(self, epochs: int = 600, learning_rate: float = 0.05, seed: int = 0):
+        self.epochs = epochs
+        self.learning_rate = learning_rate
+        self.seed = seed
+        self.coef_ = np.zeros(1)
+        self.intercept_ = 0.0
+        self.r2 = 0.0
+        self.last_run = None
+        self.last_report = None
+
+    def fit(self, X, y):
+        features = np.asarray(X, dtype=float)
+        if features.ndim == 1:
+            features = features.reshape(-1, 1)
+        targets = np.asarray(y, dtype=float).reshape(-1, 1)
+        if features.size == 0 or targets.size == 0:
+            return self
+
+        rng = np.random.default_rng(self.seed)
+        layer = plimsoll.Dense(features.shape[1], 1, rng, activation="linear", name="demand")
+        model = plimsoll.Sequential([layer])
+        run = plimsoll.train(
+            model,
+            plimsoll.mse,
+            features,
+            targets,
+            steps=self.epochs,
+            learning_rate=self.learning_rate,
+        )
+        self.last_run = run
+        self.last_report = plimsoll.diagnose(run)
+        self.coef_ = layer.weight.data.reshape(-1).copy()
+        self.intercept_ = float(layer.bias.data[0])
+        self.r2 = self.score(features, targets)
+        return self
+
+    def predict(self, X):
+        features = np.asarray(X, dtype=float)
+        if features.ndim == 1:
+            features = features.reshape(1, -1)
+        return features @ self.coef_ + self.intercept_
+
+    def score(self, X, y):
+        features = np.asarray(X, dtype=float)
+        if features.ndim == 1:
+            features = features.reshape(-1, 1)
+        targets = np.asarray(y, dtype=float).reshape(-1)
+        residual = float(np.sum((targets - self.predict(features)) ** 2))
+        total = float(np.sum((targets - np.mean(targets)) ** 2))
+        return 0.0 if total == 0 else 1.0 - residual / total
+
 
 logger = logging.getLogger(__name__)
 
@@ -166,7 +236,7 @@ class MLPriceOptimizer:
     """Machine Learning-based price optimizer"""
     
     def __init__(self):
-        self.model = RandomForestRegressor(n_estimators=100, random_state=42)
+        self.model = GradientLinearRegression()
         self.scaler = StandardScaler()
         self.is_trained = False
     
@@ -226,7 +296,15 @@ class MLPriceOptimizer:
                 # Train model
                 self.model.fit(X_scaled, y)
                 self.is_trained = True
-                logger.info(f"ML model trained on {len(X)} samples")
+                report = self.model.last_report
+                logger.info(
+                    "ML model trained on %s samples: r2=%.4f, %s",
+                    len(X),
+                    self.model.r2,
+                    report.verdict if report else "undiagnosed",
+                )
+                if report is not None and report.verdict != "safe":
+                    logger.warning("Training health: %s", report.text())
             except Exception as e:
                 logger.error(f"Error training ML model: {e}")
                 self.is_trained = False
@@ -247,8 +325,9 @@ class MLPriceOptimizer:
             cost_price = float(product.get('cost_price', 0)) if product.get('cost_price') is not None else 0.0
             optimal_price = cost_price * predicted_ratio
             
-            # Calculate confidence (simplified)
-            confidence = min(0.95, max(0.5, 0.7 + 0.2 * np.random.random()))
+            # Confidence follows the fit quality instead of a random number, so the
+            # same product gets the same answer twice.
+            confidence = min(0.95, max(0.5, 0.5 + 0.5 * max(0.0, float(self.model.r2))))
             
             return optimal_price, confidence
         except Exception as e:
